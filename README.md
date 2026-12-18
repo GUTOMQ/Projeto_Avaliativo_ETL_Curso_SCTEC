@@ -5,7 +5,7 @@ Mini-projeto de BI ponta a ponta sobre voos de 2025: arquivo CSV bruto → ETL n
 > **Links obrigatórios**
 >
 > - Vídeo de apresentação (até 5 min): `[COLE AQUI O LINK DO VÍDEO]`
-> - Relatório Power BI (`.pbix`): `powerbi/dashboard_voos.pbix` (neste repositório) `[ou link, se publicado]`
+> - Relatório Power BI (`.pbix`): `powerbi/dashboard_voos.pbix` (neste repositório)
 > - Repositório GitHub: [github.com/GUTOMQ/Projeto_Avaliativo_ETL_Curso_SCTEC.git](https://github.com/GUTOMQ/Projeto_Avaliativo_ETL_Curso_SCTEC.git)
 
 **Autor(a):** `GUSTAVO MACHADO QUEIROGA` · **Curso:** Análise de Dados com Python T4 · Módulo 2 · Projeto avaliativo · Semana 13
