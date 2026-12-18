@@ -5,7 +5,7 @@ Mini-projeto de BI ponta a ponta sobre voos de 2025: arquivo CSV bruto → ETL n
 > **Links obrigatórios**
 >
 > - Vídeo de apresentação (até 5 min): `[COLE AQUI O LINK DO VÍDEO]`
-> - Relatório Power BI (`.pbix`): `powerbi/dashboard_voos.pbix` (neste repositório)
+> - Relatório Power BI (`.pbix`): `powerbi/dashboard_voos.pbix`
 > - Repositório GitHub: [github.com/GUTOMQ/Projeto_Avaliativo_ETL_Curso_SCTEC.git](https://github.com/GUTOMQ/Projeto_Avaliativo_ETL_Curso_SCTEC.git)
 
 **Autor(a):** `GUSTAVO MACHADO QUEIROGA` · **Curso:** Análise de Dados com Python T4 · Módulo 2 · Projeto avaliativo · Semana 13
@@ -195,7 +195,9 @@ projeto-aviacao-bi/
 
 ### Reexecução (idempotência)
 
-Bronze, Silver, rejeitados e Gold usam `overwrite`: rodar o notebook de novo recria as tabelas sem duplicar dados. O único registro que acumula é `log_execucao` (modo `append`), de propósito, para guardar o histórico de execuções.
+Bronze, Silver, rejeitados e Gold usam `overwrite`: rodar o notebook de novo recria as tabelas sem duplicar dados. O único registro que acumula é `log_execucao` (modo `append`), git add .
+git commit -m "Atualização do projeto"
+git pushde propósito, para guardar o histórico de execuções.
 
 ### Registro do ambiente
 
