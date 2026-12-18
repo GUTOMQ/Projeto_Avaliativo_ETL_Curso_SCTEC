@@ -1,0 +1,156 @@
+// ============================================================================
+// medidas.dax: Projeto BI de Voos 2025 (LATAM, Azul e GOL)
+//
+// Arquivo de REFERÊNCIA para versionamento. O Power BI não importa este arquivo:
+// cada bloco abaixo é colado em "Nova medida" (ou "Nova coluna", onde indicado).
+//
+// Modelo: fato_voo (1 linha por voo válido) + dim_companhia, dim_origem,
+//         dim_destino, dim_status, dim_data (relações 1:N, filtro único).
+// Tabela de medidas: Medidas
+//
+// Observação: se o seu Power BI usar ponto e vírgula como separador de
+// argumentos (comum em PT-BR), troque as vírgulas que separam argumentos por ";".
+//
+// Formatos sugeridos:
+//   Contagens .................. número inteiro, separador de milhar
+//   Ocupação, Pontualidade,
+//   Cancelamento ............... porcentagem, 2 casas (as medidas retornam fração)
+//   Atraso médio / mediana ..... número decimal, 1 casa
+// ============================================================================
+
+
+// ----------------------------------------------------------------------------
+// 1) VOLUME
+// ----------------------------------------------------------------------------
+
+Voos = DISTINCTCOUNT(fato_voo[id_voo])
+
+Voos realizados =
+CALCULATE([Voos], dim_status[status_key] = "REALIZADO")
+
+Voos cancelados =
+CALCULATE([Voos], dim_status[status_key] = "CANCELADO")
+
+Cancelamento % =
+DIVIDE([Voos cancelados], [Voos])
+
+
+// ----------------------------------------------------------------------------
+// 2) OCUPAÇÃO (ponderada: soma de passageiros ÷ soma de assentos)
+//    Só voos REALIZADOS com passageiros informado; não é a média simples das
+//    porcentagens por voo. Não limita a 100%.
+// ----------------------------------------------------------------------------
+
+Passageiros =
+CALCULATE(
+    SUM(fato_voo[passageiros]),
+    dim_status[status_key] = "REALIZADO"
+)
+
+Assentos (realizados com passageiros) =
+CALCULATE(
+    SUM(fato_voo[assentos_ofertados]),
+    dim_status[status_key] = "REALIZADO",
+    NOT ISBLANK(fato_voo[passageiros])
+)
+
+Ocupação % =
+DIVIDE([Passageiros], [Assentos (realizados com passageiros)])
+
+
+// ----------------------------------------------------------------------------
+// 3) PONTUALIDADE DE CHEGADA (regra didática: atraso <= 15 min)
+//    Denominador: realizados com horário real e previsto válidos.
+//    Cancelados e realizados sem chegada real ficam fora.
+// ----------------------------------------------------------------------------
+
+Voos com horário válido =
+CALCULATE(
+    [Voos],
+    dim_status[status_key] = "REALIZADO",
+    NOT ISBLANK(fato_voo[atraso_chegada_min])
+)
+
+Voos pontuais =
+CALCULATE([Voos], fato_voo[pontual_15min] = 1)
+
+Pontualidade % =
+DIVIDE([Voos pontuais], [Voos com horário válido])
+
+
+// ----------------------------------------------------------------------------
+// 4) ATRASO (minutos; chegadas antecipadas são negativas)
+//    A média é puxada por atrasos longos; a mediana ajuda a interpretar.
+// ----------------------------------------------------------------------------
+
+Atraso médio (min) =
+CALCULATE(
+    AVERAGE(fato_voo[atraso_chegada_min]),
+    dim_status[status_key] = "REALIZADO"
+)
+
+Atraso mediano (min) =
+CALCULATE(
+    MEDIAN(fato_voo[atraso_chegada_min]),
+    dim_status[status_key] = "REALIZADO"
+)
+
+
+// ----------------------------------------------------------------------------
+// 5) QUALIDADE DOS DADOS (cartões da página "Rotas e qualidade")
+// ----------------------------------------------------------------------------
+
+Voos realizados sem horário válido =
+CALCULATE(
+    [Voos],
+    dim_status[status_key] = "REALIZADO",
+    ISBLANK(fato_voo[atraso_chegada_min])
+)
+
+Voos com passageiros acima dos assentos =
+CALCULATE(
+    [Voos],
+    dim_status[status_key] = "REALIZADO",
+    fato_voo[flag_pass_acima_assentos] = TRUE()
+)
+
+Voos com ajuste de meia-noite invertido =
+CALCULATE([Voos], fato_voo[flag_ajuste_meia_noite_invertido] = TRUE())
+
+
+// ----------------------------------------------------------------------------
+// 6) ROTAS
+//    Requer a COLUNA CALCULADA "Rota" (seção 7).
+//    O limite mínimo de voos evita conclusões em rotas com pouco volume;
+//    ajuste o valor 300 conforme a distribuição observada.
+// ----------------------------------------------------------------------------
+
+Rotas distintas =
+DISTINCTCOUNT(fato_voo[Rota])
+
+Atraso médio (rotas com volume mínimo) =
+VAR minimo = 300
+RETURN
+    IF([Voos com horário válido] >= minimo, [Atraso médio (min)])
+
+
+// ----------------------------------------------------------------------------
+// 7) COLUNA CALCULADA (criar na tabela fato_voo: "Nova coluna", NÃO "Nova medida")
+// ----------------------------------------------------------------------------
+
+Rota = fato_voo[origem_key] & " → " & fato_voo[destino_key]
+
+
+// ----------------------------------------------------------------------------
+// VALORES DE REFERÊNCIA (sem filtros; devem bater com o notebook)
+//
+//   Voos .......................... 294.450
+//   Voos realizados ............... 286.801
+//   Voos cancelados ............... 7.649  (Cancelamento % = 2,60%)
+//   Ocupação % .................... 80,81%
+//   Voos com horário válido ....... 285.927
+//   Pontualidade % ................ 68,59% (total)
+//                                   LATAM 70,05% | AZUL 69,84% | GOL 65,80%
+//   Atraso médio (min) ............ 16,7 (total)
+//                                   LATAM 16,0 | AZUL 15,8 | GOL 18,3
+// ----------------------------------------------------------------------------
